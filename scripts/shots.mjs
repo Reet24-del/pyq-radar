@@ -1,0 +1,40 @@
+// Drives the built app in headless Chrome: loads the sample, runs the on-device analysis, screenshots every view.
+// usage: npm run build && (npm run preview &) && npm run shots
+import puppeteer from "puppeteer-core";
+import { mkdirSync } from "node:fs";
+const url = process.env.URL ?? "http://localhost:4173/";
+const out = process.env.OUT ?? "screenshots";
+mkdirSync(out, { recursive: true });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox"] });
+const page = await browser.newPage();
+await page.setViewport({ width: 1366, height: 900, deviceScaleFactor: 1 });
+page.on("console", m => { if (m.type() === "error") console.log("console:", m.text().slice(0, 200)); });
+const shot = async (name, full = false) => { await new Promise(r => setTimeout(r, 400)); await page.screenshot({ path: out + "/" + name + ".png", fullPage: full }); console.log("saved", name); };
+const click = async text => { const ok = await page.evaluate(t => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim().startsWith(t)); if (b) b.click(); return !!b; }, text); if (!ok) throw new Error("no button " + text); };
+await page.goto(url, { waitUntil: "networkidle0" });
+await shot("01-empty");
+await click("Try it with sample papers"); await new Promise(r => setTimeout(r, 300)); await page.evaluate(() => scrollTo(0, 0));
+await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 12); const v = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); const i = document.querySelector('input[type="date"]'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(i, v); i.dispatchEvent(new Event("input", { bubbles: true })); });
+await shot("02-sample-loaded");
+const t0 = Date.now();
+await click("Analyse");
+await page.waitForSelector("#results", { timeout: 240000 });
+console.log("analysis took", Date.now() - t0, "ms (includes first model download)");
+await page.evaluate(() => document.getElementById("results").scrollIntoView());
+await shot("03-topic-radar");
+await click("Check mappings"); await page.evaluate(() => document.getElementById("results").scrollIntoView()); await shot("04-check-mappings");
+// correct the first unsure mapping to its runner-up, as a student would
+await page.evaluate(() => { const s = document.querySelector(".qrow.unsure select"); if (!s) return; const o = [...s.options].find(o => o.textContent.includes("2nd guess")); if (o) { s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true })); } });
+await shot("05-after-correction");
+await click("Repeated questions"); await page.evaluate(() => document.getElementById("results").scrollIntoView()); await shot("06-repeated-questions");
+await click("Study plan"); await page.evaluate(() => document.getElementById("results").scrollIntoView()); await shot("07-study-plan");
+await click("Ask the papers");
+await page.type(".ask input", "numericals on page faults");
+await click("Search");
+await page.waitForSelector(".ask .qrow", { timeout: 60000 });
+await page.evaluate(() => document.getElementById("results").scrollIntoView()); await shot("08-ask");
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+await page.evaluate(() => scrollTo(0, 0)); await shot("09-mobile-home");
+await click("Topic radar"); await page.evaluate(() => document.getElementById("results").scrollIntoView()); await shot("10-mobile-radar");
+await click("Study plan"); await page.evaluate(() => document.getElementById("results").scrollIntoView()); await shot("11-mobile-plan");
+await browser.close();

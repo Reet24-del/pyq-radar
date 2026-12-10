@@ -1,0 +1,11 @@
+node_modules/
+dist/
+video-work/
+*.log
+*.whl
+.env
+.env.*
+.DS_Store
+*.local
+.cache/
+coverage/

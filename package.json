@@ -1,0 +1,46 @@
+{
+  "name": "pyq-radar",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Turn past exam papers into a ranked, dated study plan with an on-device AI model.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --port 4173",
+    "test": "vitest run",
+    "eval": "node scripts/eval.ts",
+    "shots": "node scripts/shots.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "puppeteer-core": "^26.1.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "homepage": "https://reet24-del.github.io/pyq-radar/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Reet24-del/pyq-radar.git"
+  },
+  "author": "Reet Singh",
+  "keywords": [
+    "education",
+    "exam",
+    "study-plan",
+    "transformers-js",
+    "on-device-ai",
+    "react"
+  ]
+}

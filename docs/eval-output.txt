@@ -1,0 +1,29 @@
+
+=== Operating Systems (thresholds were tuned on this one) ===
+topics 26, questions 36, embedding time 446 ms
+top-1 mapping accuracy: 32/36 = 88.9%
+marked confident: 31; of those correct: 31; sent to review: 5 (of which wrong: 4)
+  WRONG        0.48 margin 0.016  Define CPU utilisation, throughput, turnaround time, waiting  -> CPU scheduling algorithms (FCFS, SJF, Round Robin, Priority)  [expected Scheduling criteria]
+  review/right 0.31 margin 0.133  What is a semaphore? Differentiate between a binary semaphor  -> Semaphores and mutex locks  [expected Semaphores and mutex locks]
+  WRONG        0.70 margin 0.002  State the four necessary conditions for a deadlock.  -> Deadlock prevention and avoidance (Banker's algorithm)  [expected Deadlock characterization]
+  WRONG        0.48 margin 0.012  Explain segmentation with a neat diagram. How is it differen  -> Paging and page tables  [expected Segmentation]
+  WRONG        0.30 margin 0.005  Requests for cylinders 82, 170, 43, 140, 24, 16, 190 arrive   -> CPU scheduling algorithms (FCFS, SJF, Round Robin, Priority)  [expected Disk scheduling algorithms]
+repeat groups (>= 0.7): 3
+  2023/2024/2025  sim>=0.83  For the reference string 7, 0, 1, 2, 0, 3, 0, 4, 2 | Calculate the number of page faults for LRU and Op | For the reference string 7, 0, 1, 2, 0, 3, 0, 4, 2
+  2023/2024/2025  sim>=0.79  Consider processes P1 to P4 with burst times 8, 4, | Given burst times and arrival times for five proce | Draw Gantt charts for FCFS, SJF and priority sched
+  2023/2025  sim>=0.72  What is thrashing? How can the working set model p | What causes thrashing and how does the page-fault 
+same-topic cross-paper pair similarities: 0.55 0.55 0.61 0.64 0.65 0.69 0.70 0.72 0.79 0.81 0.83 0.85 0.93
+
+=== Database Systems (held-out: written after tuning, never used to tune) ===
+topics 21, questions 32, embedding time 504 ms
+top-1 mapping accuracy: 30/32 = 93.8%
+marked confident: 31; of those correct: 30; sent to review: 1 (of which wrong: 1)
+  WRONG        0.39 margin 0.028  Given R(A,B,C,D,E) with A->BC, CD->E, B->D and E->A, find th  -> Relational algebra  [expected Functional dependencies]
+  WRONG(conf) 0.42 margin 0.030  Normalise the given relation to 1NF, 2NF and 3NF step by ste  -> BCNF  [expected Normal forms]
+repeat groups (>= 0.7): 3
+  2023/2025  sim>=0.81  Explain the three-schema architecture of a DBMS. W | Explain the three-level architecture of a database
+  2023/2025  sim>=0.78  Explain primary key, candidate key, super key and  | Explain super key, candidate key and primary key. 
+  2023/2025  sim>=0.73  Draw the precedence graph for the given schedule a | Test the given schedule for conflict serializabili
+same-topic cross-paper pair similarities: 0.20 0.26 0.36 0.40 0.48 0.51 0.57 0.59 0.66 0.68 0.73 0.78 0.81 0.90
+
+BOTH SETS: 62/68 correct (91.2%); confident 62, of which correct 61

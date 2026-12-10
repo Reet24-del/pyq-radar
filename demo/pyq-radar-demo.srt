@@ -1,0 +1,35 @@
+1
+00:00:00,000 --> 00:00:18,512
+Every semester, students revise from previous year question papers. They flip through old PDFs and guess which topics matter. PYQ Radar does that part for you, with an AI model that runs right in your browser. This video uses a synthetic voice.
+
+2
+00:00:19,012 --> 00:00:44,388
+Paste your syllabus and your past papers, or upload a text file or PDF. Set the exam date and how many hours a day you can study. The app shows how many topics and questions it found, so you can fix a bad paste before you start. Here I'm using a sample Operating Systems syllabus and three sample papers. There is a Database Systems sample too.
+
+3
+00:00:44,888 --> 00:01:03,904
+A sentence embedding model maps every question to a syllabus topic. The topic radar ranks topics by marks asked, how recent the paper is, and how many years they showed up. The top three, start here, are CPU scheduling, Banker's algorithm and page replacement.
+
+4
+00:01:04,404 --> 00:01:20,948
+Small models make mistakes, so PYQ Radar shows its confidence. When a match is weak, or two topics are nearly tied, the question goes to a review queue with the second guess marked. One click fixes it, and every view updates.
+
+5
+00:01:21,448 --> 00:01:31,127
+It also finds questions that keep coming back, even when they are reworded. The page replacement numerical was asked in all three years.
+
+6
+00:01:31,627 --> 00:01:49,467
+Then it builds a day by day plan up to your exam. High yield topics come first, never-asked topics get a quick skim, and the last days are for revision and timed practice. Tick sessions off as you go, download the plan, add it to your calendar, or print it.
+
+7
+00:01:49,967 --> 00:01:58,951
+You can also search the papers by meaning. Numericals on page faults finds every related question, across years.
+
+8
+00:01:59,451 --> 00:02:08,627
+It works on a phone too, which is where most students will use it. Nothing to install, and your papers never leave the device.
+
+9
+00:02:09,127 --> 00:02:39,591
+On the sample it was tuned on, the model mapped 32 of 36 questions correctly. On a second, held-out sample, 30 of 32. Across both, 61 of 62 confident mappings were right, and the doubtful ones are shown to the student. It runs on your device, so your papers stay private and it costs nothing. That's PYQ Radar. It was built with AI coding assistance, and the sample papers are not official.
