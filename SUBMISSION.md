@@ -1,57 +1,81 @@
-# Devpost submission draft: SLAY HACKS 2026
+# Devpost submission: PYQ Radar (SLAY HACKS 2026)
 
-Deadline shown on the Devpost page: Dec 25, 2026, 5:00 PM EST = **Fri 26 Dec 2026, 3:30 AM IST**. The overview text still says "December 7" and a judging period of Dec 8-14, but the rules say the deadline on the Devpost page governs. To be safe, submit as early as possible.
+Paste each block into the matching Devpost field, in this order. Blocks marked **[YOU]** need something only the submitter has.
 
-## Project name
+- Contest: https://slayy-hacks.devpost.com/ (deadline on the Devpost page: Dec 25, 2026, 5:00 PM EST = Fri 26 Dec 2026, 3:30 AM IST. The overview text still says Dec 7, so submit as early as possible.)
+- The rules ask for: project name and overview, problem and solution, AI implementation, working demo link, screenshots, source repository, a demo video of about 2 to 4 minutes, and accurate team information. Ours: video 2 min 40 s.
+- Judging (100 points): Innovation and Creativity 30, Technical Execution and Complexity 30, Design and User Experience 20, Presentation and Impact 20.
+
+---
+
+## 1. Project name
 PYQ Radar
 
-## Tagline
-Past exam papers in, a ranked and dated study plan out, with an AI model that runs on your own device.
+## 2. Elevator pitch / tagline (56 characters; Devpost allows 60)
+Past exam papers in, a dated study plan out. Private AI.
 
-## 1. Project overview
-PYQ Radar turns a syllabus and a stack of previous-year question papers into a study plan. An on-device sentence-embedding model maps every question to a syllabus topic, spots questions that repeat across years, ranks topics by marks, recency and spread, and builds a day-by-day plan up to the exam date. Uncertain mappings go to the student to confirm.
+## 3. About the project (the story; paste as Markdown)
 
-## 2. Problem and solution
-**Problem.** In Indian universities, previous-year papers (PYQs) are the main revision tool, especially in the last two weeks before semester exams. Students flip through years of PDFs and guess which topics matter. It takes hours, it's unreliable, and it is usually done in a panic.
+### Project overview
+PYQ Radar turns a syllabus and a stack of previous-year question papers (PYQs) into a ranked, dated study plan. A sentence-embedding model runs inside the browser, maps every question to a syllabus topic, spots questions that repeat across years, ranks topics by marks, recency and spread, and builds a day-by-day plan up to the exam date. Questions it is unsure about go to the student to confirm. Nothing is uploaded: there is no server, no account and no paid API.
 
-**Who it's for.** College students preparing for theory exams with a fixed syllabus and past papers: B.Tech, B.Sc, diploma, and similar.
+### Problem and solution
+**Problem.** In Indian universities, previous-year papers are the main revision tool, especially in the last two weeks before semester exams. Students flip through years of PDFs and guess which topics matter. It takes hours, it is unreliable, and it is usually done in a panic.
 
-**How it helps.** In under a minute, the student sees which topics were asked in which years and for how many marks, which questions are near-repeats, and a realistic plan that fits their hours per day, with the highest-yield topics first and revision days at the end.
+**Who it is for.** College students preparing for theory exams with a fixed syllabus and past papers: B.Tech, B.Sc, diploma and similar.
 
-## 3. AI implementation
-- **Model:** all-MiniLM-L6-v2 (Xenova ONNX build, fp16, ~45 MB), a sentence-embedding model.
-- **Runtime:** Transformers.js v3 on ONNX Runtime Web (WebAssembly), entirely in the browser. No server, no API key, no paid service, and the papers never leave the device.
-- **Topic mapping:** cosine similarity between each question and each topic (topic text plus its unit name). Each mapping keeps its score and the runner-up; low scores or near-ties go to a review queue.
-- **Repeat detection:** pairwise similarity ≥ 0.70 across different papers on the same mapped topic, grouped with union-find.
-- **Semantic search** over all questions.
-- **Measured** (`npm run eval`, 36 sample questions): 32/36 (88.9%) top-1 topic accuracy; all 31 mappings marked confident were correct, and 4 of the 5 sent to review were the wrong ones. This is a small sample I wrote for the demo, with thresholds chosen on it, so real-paper accuracy will be lower; that's why the review queue exists.
-- **Responsible AI:** private by design (on-device), human in the loop (the student's corrections always win), explainable (every priority shows its years and marks), and no generated answers, so there is no hallucinated exam content.
+**How it helps.** In under a minute the student sees which topics were asked in which years and for how many marks, which questions are near-repeats, and a realistic plan that fits their hours per day, with the highest-yield topics first and revision days at the end. The plan can be ticked off in the app, saved as a Markdown checklist, added to a calendar (.ics) or printed.
 
-## 4. Working demo
-- Live app: <GitHub Pages URL after deploying, e.g. https://<username>.github.io/pyq-radar/>. Click "Load sample: Operating Systems", then "Analyse papers".
-- Video: <YouTube link to demo/pyq-radar-demo.mp4>
-- Source: <GitHub repo URL>
+### AI implementation
+- **Model:** all-MiniLM-L6-v2 (Xenova ONNX build, fp16, about 45 MB), a sentence-embedding model.
+- **Runtime:** Transformers.js v3 on ONNX Runtime Web (WebAssembly), entirely in the browser. No server, no API key and no paid service. The only network requests are the one-time downloads of the model from Hugging Face and the runtime from jsDelivr; the student's text is never sent anywhere.
+- **Topic mapping:** cosine similarity between each question and each topic (topic text plus its unit name). Each mapping keeps its score and the runner-up. Low scores or near-ties go to a review queue.
+- **Repeat detection:** pairwise similarity of at least 0.70 across different papers on the same mapped topic, grouped with union-find.
+- **Semantic search** over all questions ("numericals on page faults").
+- **Measured** (`npm run eval`): on the Operating Systems sample, 32 of 36 questions (88.9%) went to the right topic; the matching thresholds were tuned on this set. On a Database Systems sample written afterwards and never used for tuning, 30 of 32 (93.8%). Across both, 61 of 62 confident mappings were right; the review queue caught 5 of the 6 wrong ones. These are small samples that I wrote myself, so accuracy on real papers will probably be lower. That is why the student always has the last word.
+- **Responsible AI:** private by design (on-device); human in the loop (the student's corrections always win); explainable (every priority shows the years and marks behind it); no generated answers, so no hallucinated exam content; the app says plainly that it ranks what was asked before and cannot predict a paper.
 
-## 5. Screenshots
-Upload from `screenshots/`: 03-topic-radar, 04-check-mappings, 06-repeated-questions, 07-study-plan, 08-ask, 09-mobile.
+### Working demo
+- Live app: https://reet24-del.github.io/pyq-radar/ . Click "Try it with sample papers", then "Analyse". The first run downloads the model (about 45 MB, cached afterwards) and takes about 15 seconds. It works on a phone.
+- Video: see the video field below.
+- Source: https://github.com/Reet24-del/pyq-radar (MIT licence, README with setup, 16 unit tests, an end-to-end smoke test).
 
-## How we built it
-React 19 + TypeScript + Vite. Parsing, mapping, scoring and planning are pure TypeScript functions with 11 unit tests (Vitest, using a deterministic fake embedder). The same embedding code runs in Node for the accuracy evaluation and in the browser for the app. Headless Chrome (Puppeteer) drives the real app to produce the screenshots.
+### How we built it
+React 19, TypeScript and Vite. Parsing, mapping, scoring, planning and the calendar export are pure TypeScript functions covered by 16 unit tests (Vitest, using a deterministic fake embedder). The same embedding code runs in Node for the accuracy evaluation and in the browser for the app. PDF text is read in the browser with pdf.js. A Puppeteer smoke test drives the real app in headless Chrome against the live site: both samples through the real model, a PDF upload, plan dates in a US timezone, and the phone layout. GitHub Actions tests, builds and deploys the site to GitHub Pages.
 
-## Challenges we ran into
-- **Quantised weights gave wrong results.** With the 8-bit build in my setup, most questions were mapped to unrelated topics with high scores. I compared q8, fp16 and fp32 against the labelled sample; fp16 gave exactly the same results as fp32 at half the download, so the app uses fp16 with an fp32 fallback. I also found that running the same model session concurrently corrupts vectors, so embedding runs in sequential batches.
-- **Near-ties between neighbouring topics.** "Four necessary conditions for deadlock" sits between *deadlock characterization* and *deadlock avoidance*. Rather than hiding that, the app shows the score margin and asks the student.
-- **Messy paper formats:** Q1./1)/(a)/(ii) numbering, wrapped lines, marks written as [7], (5 marks) or "10 marks", and "Section A / Attempt all" boilerplate.
-- **Dates:** converting the exam date with toISOString shifted it a day back in India; the app now uses local calendar dates.
+This project was built with AI coding assistance: the code, tests and sample data were written with an AI assistant and then run and checked. The demo video uses a free synthetic voice-over (edge-tts). The sample syllabi and papers are written for this demo; they are not official university papers.
 
-## Accomplishments that we're proud of
-A useful AI tool that costs nothing to run, needs no account, and keeps every student's papers private, with measured accuracy and every mistake in the sample caught by the review queue.
+### Challenges we ran into
+- **Quantised weights gave wrong results.** With the 8-bit build in my setup, most questions mapped to unrelated topics with high scores. I compared q8, fp16 and fp32 on the labelled sample; fp16 gave the same results as fp32 at half the download, so the app uses fp16 with an fp32 fallback. I also found that running the same model session concurrently corrupts vectors, so embedding runs in sequential batches.
+- **Near-ties between neighbouring topics.** "Four necessary conditions for deadlock" sits between *deadlock characterization* and *deadlock avoidance*. Rather than hide that, the app shows the score margin and asks the student.
+- **Messy paper formats:** Q1./1)/(a)/(ii) numbering, wrapped lines, marks written as [7], (5 marks) or "10 marks", "Section A / Attempt all" boilerplate, and text rebuilt from PDF fragments.
+- **Dates:** converting the exam date with toISOString shifted it a day back in India, and showing plan dates in a US browser shifted them the other way. The app now uses plain calendar dates and a test checks it in a New York timezone.
+- **A second sample caught a blind spot.** My own syllabus line "First, second and third normal form" was split at the commas into two topics. Syllabus topics containing commas should go in brackets, and the app shows how many topics it found so this is visible.
 
-## What we learned
-Small on-device models are good enough for a real task when the product is designed around their uncertainty instead of pretending they are always right.
+### Accomplishments that we're proud of
+A useful AI tool that costs nothing to run, needs no account and keeps every student's papers private, with accuracy measured on a held-out set, honest limits, and a flagged-for-review path for the model's doubtful answers. It is live, works on a phone and has automated checks against the live site.
 
-## What's next
-PDF and photo input with in-browser OCR, multilingual papers (Hindi-medium), several subjects on one calendar, and sharing anonymised topic statistics across a class.
+### What we learned
+Small on-device models are good enough for a real task when the product is designed around their uncertainty instead of pretending they are always right. Testing on a second, unseen subject was more useful than polishing the first.
 
-## Built with
-react, typescript, vite, transformers.js, onnx-runtime-web, all-minilm-l6-v2, vitest, puppeteer
+### What's next
+Photo and scanned-PDF input with in-browser OCR, multilingual papers (Hindi-medium), several subjects on one calendar, and sharing anonymised topic statistics across a class. Validation with real papers and real students, which this entry has not had.
+
+## 4. Built with (tags)
+react, typescript, vite, transformers.js, onnx-runtime-web, all-minilm-l6-v2, pdf.js, vitest, puppeteer, github-pages, github-actions
+
+## 5. "Try it out" links
+- Source code: https://github.com/Reet24-del/pyq-radar
+- Live demo: https://reet24-del.github.io/pyq-radar/
+- Demo video file, also on the GitHub release: https://github.com/Reet24-del/pyq-radar/releases/download/v1.0.0/pyq-radar-demo.mp4
+
+## 6. Video demo link (Devpost wants a YouTube, Vimeo or similar link) **[YOU]**
+Upload demo/pyq-radar-demo.mp4 (2 min 40 s, with captions in demo/pyq-radar-demo.srt) as a public video, then paste its link here: <YOUTUBE LINK HERE>
+(Fallback if YouTube is not possible: the release link above opens without a login.)
+
+## 7. Image gallery
+Upload these from the screenshots/ folder, in this order: 03-topic-radar, 04-check-mappings, 06-repeated-questions, 07-study-plan, 08-ask, 10-mobile-radar. Optional thumbnail: public/og.png.
+
+## 8. Team and eligibility **[YOU]**
+- Team members: Reet Singh (solo). Only you can add yourself on Devpost and confirm the eligibility and rules checkboxes (student, age of majority, country).
+- Best Beginner Hack ($500) is only for first-time hackathon participants, so do not claim it.
