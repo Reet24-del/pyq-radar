@@ -281,7 +281,7 @@ export default function App() {
           </div>
         </section>) : null}
 
-      <footer>Runs {MODEL_ID} locally with Transformers.js. Suggestions can be wrong: check the flagged ones. The sample papers are written for this demo, not official papers. <a href="https://github.com/Reet24-del/pyq-radar">Source code (MIT)</a></footer>
+      <footer>Runs {MODEL_ID} locally with Transformers.js. Suggestions can be wrong: check the flagged ones. The sample papers are written for this demo, not official papers. <a href="https://github.com/Reet24-del/pyq-radar">Source code (MIT)</a> · Hosted on <a href="https://embarko.ai/challenge">Embarko</a> for the Embarko Student Challenge #DeployWithEmbarko</footer>
     </div>
   );
 }

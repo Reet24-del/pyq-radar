@@ -2,6 +2,8 @@
 
 **Past exam papers in, a ranked and dated study plan out, with an AI model that runs on your own device.**
 
+> Embarko Student Challenge build of this app: see [EMBARKO.md](EMBARKO.md) (branch embarko).
+
 [**Live demo**](https://reet24-del.github.io/pyq-radar/) · [Demo video (2 min 40 s)](https://github.com/Reet24-del/pyq-radar/releases/download/v1.0.0/pyq-radar-demo.mp4) · [Source](https://github.com/Reet24-del/pyq-radar) · Built for [SLAY HACKS 2026](https://slayy-hacks.devpost.com/)
 
 Every semester, students in India revise from PYQs (previous year question papers). The usual way is to flip through five years of PDFs and guess which topics matter. PYQ Radar does the tedious part: paste (or upload) the syllabus and the papers, and it maps every question to a syllabus topic, finds the questions that keep coming back, ranks topics by how much they are actually worth, and turns that into a day-by-day plan up to the exam date. The AI runs in the browser, so papers and notes never leave the device, there is no account, and it costs nothing to run.
