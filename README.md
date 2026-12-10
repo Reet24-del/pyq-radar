@@ -43,7 +43,7 @@ Your text is kept in this browser's local storage so a refresh does not lose it;
 | Operating Systems (tuned on) | 36 | 32 (88.9%) | 31 | 31 |
 | Database Systems (held out) | 32 | 30 (93.8%) | 31 | 30 |
 
-On the held-out set one question ("normalise to 1NF, 2NF and 3NF") was confidently mapped to BCNF, and one ambiguous functional-dependency question was sent to review but wrong. So the review queue does not catch every error; it caught 4 of the 5 wrong mappings on the first set and 1 of 2 on the second.
+On the held-out set one question ("normalise to 1NF, 2NF and 3NF") was confidently mapped to BCNF, and one ambiguous functional-dependency question was sent to review but wrong. So the review queue does not catch every error; it caught all 4 wrong mappings on the first set and 1 of 2 on the second.
 
 Caveats: these are small samples (68 questions, two subjects), written for this demo rather than taken from real papers, by the same author who wrote the thresholds. Expect lower accuracy on real papers with noisy text or very short questions; the review queue exists for exactly that. Full output: [docs/eval-output.txt](docs/eval-output.txt).
 
