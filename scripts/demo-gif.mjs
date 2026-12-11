@@ -1,0 +1,40 @@
+// Records docs/demo.gif: a phone-sized walk through the app with the network OFF (so the GIF also shows the offline claim).
+// Warm-up (not recorded): visit online, analyse once so the model is saved, then reload offline and record.
+// usage: npm run build && (npm run preview &) && URL=http://localhost:4173/ node scripts/demo-gif.mjs
+import puppeteer from "puppeteer-core";
+import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+const url = process.env.URL ?? "http://localhost:4173/";
+const tmp = "docs/.frames"; rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox"] });
+const page = await browser.newPage();
+await page.setViewport({ width: 390, height: 760, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const click = t => page.evaluate(t => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim().startsWith(t)); if (b) b.click(); return !!b; }, t);
+await page.goto(url, { waitUntil: "networkidle0" });
+await page.waitForFunction(() => document.querySelector("#offline-status")?.textContent.includes("Run one analysis"), { timeout: 60000 });
+await click("Try it with sample papers"); await sleep(300); await click("Analyse"); await page.waitForSelector("#results", { timeout: 240000 });
+await page.reload({ waitUntil: "networkidle0" });
+await page.waitForFunction(() => document.querySelector("#offline-status")?.textContent.includes("Saved for offline use"), { timeout: 60000 }).catch(async e => { console.log("badge:", await page.evaluate(async () => { const m = u => caches.match(new URL(u, document.baseURI).href).then(r => !!r); const reg = await navigator.serviceWorker.getRegistration(); return document.querySelector("#offline-status")?.textContent + " | active=" + !!reg?.active + " wasm=" + await m("ort/ort-wasm-simd-threaded.jsep.wasm") + " mjs=" + await m("ort/ort-wasm-simd-threaded.jsep.mjs") + " root=" + await m("./") + " keys=" + (await caches.keys()); })); throw e; });
+await page.evaluate(() => localStorage.clear());
+await page.setOfflineMode(true); await page.reload({ waitUntil: "domcontentloaded" });
+await page.waitForFunction(() => document.querySelector("#offline-status")?.textContent.includes("offline: everything still works"), { timeout: 30000 });
+const frames = []; let n = 0;
+const snap = async (secs, note) => { await sleep(350); const f = tmp + "/f" + String(++n).padStart(2, "0") + ".png"; await page.screenshot({ path: f }); frames.push([f, secs]); console.log("frame", n, note); };
+const toTop = sel => page.evaluate(s => { const e = document.querySelector(s); e?.scrollIntoView(); }, sel);
+await page.evaluate(() => scrollTo(0, 0));
+await snap(2.8, "offline home");
+await click("Try it with sample papers"); await sleep(500); await snap(2.0, "sample loaded");
+await click("Analyse"); await sleep(120); await snap(0.9, "analysing");
+await page.waitForSelector("#results", { timeout: 60000 }); await sleep(900); await snap(2.6, "radar");
+await click("Check mappings"); await sleep(200); await toTop(".qrow.unsure"); await snap(2.4, "check mappings");
+await page.evaluate(() => { const s = document.querySelector(".qrow.unsure select"); const o = [...s.options].find(o => o.textContent.includes("2nd guess")); s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true })); });
+await sleep(200); await toTop("#tab-check"); await snap(2.2, "corrected");
+await click("Study plan"); await sleep(200); await toTop("#tab-plan"); await snap(2.4, "plan");
+await page.evaluate(() => { document.querySelectorAll(".plan .item input")[0].click(); document.querySelectorAll(".plan .item input")[1].click(); }); await toTop("#tab-plan"); await snap(2.4, "ticked");
+await browser.close();
+const list = frames.map(([f, s]) => "file '" + f.replace("docs/", "") + "'\nduration " + s).join("\n") + "\nfile '" + frames.at(-1)[0].replace("docs/", "") + "'\n";
+writeFileSync("docs/.frames.txt", list);
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", "docs/.frames.txt", "-vf", "scale=340:-1:flags=lanczos,fps=10,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4", "-loop", "0", "docs/demo.gif"]);
+rmSync(tmp, { recursive: true, force: true }); rmSync("docs/.frames.txt");
+console.log("wrote docs/demo.gif");

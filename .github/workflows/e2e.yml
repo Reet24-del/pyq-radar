@@ -1,0 +1,24 @@
+# Browser checks on the built app: offline mode, accessibility (axe-core) and the end-to-end smoke test.
+# Kept separate from the Pages deploy so a flaky download of the model from Hugging Face can never block a deploy.
+name: Browser checks
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run offline
+      - name: Serve the build for the other browser checks
+        run: |
+          npx vite preview --port 4173 &
+          sleep 4
+      - run: npm run a11y
+      - run: npm run smoke

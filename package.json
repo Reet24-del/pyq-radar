@@ -11,7 +11,10 @@
     "test": "vitest run",
     "eval": "node scripts/eval.ts",
     "shots": "node scripts/shots.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "offline": "node scripts/offline-check.mjs",
+    "a11y": "node scripts/a11y-check.mjs",
+    "icons": "node scripts/icons.mjs"
   },
   "license": "MIT",
   "dependencies": {
@@ -24,6 +27,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "puppeteer-core": "^26.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",

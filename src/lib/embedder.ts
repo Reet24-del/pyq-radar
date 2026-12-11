@@ -6,8 +6,10 @@ export const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
  * Sentence embeddings with all-MiniLM-L6-v2 through Transformers.js. Runs locally: WebAssembly in the browser,
  * ONNX Runtime in Node. fp16 weights (~45 MB) give the same results as fp32 on our eval; fp32 is the fallback.
  */
-export async function createEmbedder(onLoad?: (p: { file?: string; progress?: number; status: string }) => void, dtype: "fp16" | "fp32" = "fp16"): Promise<Embedder> {
-  const { pipeline } = await import("@huggingface/transformers");
+export async function createEmbedder(onLoad?: (p: { file?: string; progress?: number; status: string }) => void, dtype: "fp16" | "fp32" = "fp16", wasmPaths?: { mjs: string; wasm: string }): Promise<Embedder> {
+  const { pipeline, env } = await import("@huggingface/transformers");
+  // By default the ONNX runtime files come from a CDN; the production build serves them from its own origin so the app can work offline.
+  if (wasmPaths) env.backends.onnx.wasm!.wasmPaths = wasmPaths;
   let extractor: any;
   try { extractor = await pipeline("feature-extraction", MODEL_ID, { dtype, progress_callback: onLoad as any }); }
   catch (e) { if (dtype === "fp32") throw e; extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "fp32", progress_callback: onLoad as any }); }

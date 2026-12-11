@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Embedder, Mapping, Paper, Question, Topic } from "./lib/types";
-import { parsePaper, parseSyllabus } from "./lib/parse";
+import { parsePaper, parseSyllabus, uniquePapers } from "./lib/parse";
+import { useOfflineState, WASM_PATHS } from "./lib/offline";
 import { buildPlan, findRepeats, mapQuestions, scoreTopics, search, topicText } from "./lib/analyse";
 import { createEmbedder, MODEL_ID } from "./lib/embedder";
 import { SAMPLE_PAPERS, SAMPLE_SUBJECT, SAMPLE_SYLLABUS } from "./lib/sample";
@@ -44,15 +45,19 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<{ index: number; score: number }[] | null>(null);
   const [fileNote, setFileNote] = useState("");
+  const [announce, setAnnounce] = useState(""); // spoken by screen readers through the persistent live region below
+  const [modelLoads, setModelLoads] = useState(0);
+  const offline = useOfflineState(modelLoads);
 
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify({ subject, syllabus, papers, examDate, hours, done } satisfies Saved)); } catch { /* storage full or blocked: the app still works */ } }, [subject, syllabus, papers, examDate, hours, done]);
 
   const parsedTopics = useMemo(() => parseSyllabus(syllabus), [syllabus]);
   const paperCounts = useMemo(() => papers.map(p => parsePaper(p).length), [papers]);
+  const distinctPapers = useMemo(() => uniquePapers(papers), [papers]);
   const totalQ = paperCounts.reduce((a, b) => a + b, 0);
 
-  const loadSample = (k: keyof typeof SAMPLES) => { const s = SAMPLES[k]; setSubject(s.subject); setSyllabus(s.syllabus); setPapers(s.papers.map(p => ({ ...p }))); setDone({}); setFileNote(""); };
-  const clearAll = () => { setSubject(""); setSyllabus(""); setPapers([{ label: "Paper 1", year: new Date().getFullYear() - 1, text: "" }]); setDone({}); setTopics([]); setQuestions([]); setMappings([]); setHits(null); setStatus({ phase: "idle", msg: "" }); setFileNote(""); try { localStorage.removeItem(KEY); } catch { /* ignore */ } };
+  const loadSample = (k: keyof typeof SAMPLES) => { const s = SAMPLES[k]; setSubject(s.subject); setSyllabus(s.syllabus); setPapers(s.papers.map(p => ({ ...p }))); setDone({}); setFileNote(""); setAnnounce("Loaded the " + s.button + " sample: " + parseSyllabus(s.syllabus).length + " topics and " + s.papers.length + " papers. Press Analyse."); };
+  const clearAll = () => { setSubject(""); setSyllabus(""); setPapers([{ label: "Paper 1", year: new Date().getFullYear() - 1, text: "" }]); setDone({}); setTopics([]); setQuestions([]); setMappings([]); setHits(null); setStatus({ phase: "idle", msg: "" }); setFileNote(""); setAnnounce("Everything cleared."); try { localStorage.removeItem(KEY); } catch { /* ignore */ } };
 
   async function pickFile(file: File | undefined, target: "syllabus" | number) {
     if (!file) return;
@@ -68,17 +73,18 @@ export default function App() {
   async function embedder() {
     if (!embedderPromise) {
       setStatus({ phase: "model", msg: "Downloading the AI model once (about 45 MB). It is cached in your browser for next time.", pct: 0 });
-      embedderPromise = createEmbedder(p => { if (p.status === "progress" && p.progress != null) setStatus({ phase: "model", msg: "Downloading the AI model once (about 45 MB): " + Math.round(p.progress) + "%", pct: Math.round(p.progress) }); });
+      embedderPromise = createEmbedder(p => { if (p.status === "progress" && p.progress != null) setStatus({ phase: "model", msg: "Downloading the AI model once (about 45 MB): " + Math.round(p.progress) + "%", pct: Math.round(p.progress) }); }, "fp16", WASM_PATHS);
+      embedderPromise.then(() => { setModelLoads(n => n + 1); void navigator.storage?.persist?.(); }, () => {});
       embedderPromise.catch(() => { embedderPromise = null; });
     }
     try { return await embedderPromise; }
-    catch { throw new Error("Could not download the AI model. Check your internet connection and try again; after the first download it works offline."); }
+    catch { throw new Error("Could not load the AI model. If this is your first visit, connect to the internet and try again; once the model is saved on your device it works offline."); }
   }
 
   async function analyse() {
     try {
       const t = parsedTopics;
-      const q = papers.flatMap(p => parsePaper(p, 0));
+      const q = distinctPapers.flatMap(p => parsePaper(p, 0));
       if (t.length < 2) throw new Error("Paste a syllabus with at least two topics (for example: Unit 1: Name - topic, topic, topic), or load a sample.");
       if (q.length < 3) throw new Error("Paste at least one paper with a few numbered questions (Q1., 1. or (a)), or load a sample.");
       const e = await embedder();
@@ -86,9 +92,11 @@ export default function App() {
       const tv = await e.embed(t.map(topicText));
       const qv = await e.embed(q.map(x => x.text), (d, total) => setStatus({ phase: "embed", msg: "Reading questions " + d + " of " + total + " on your device…", pct: Math.round((100 * d) / total) }));
       vecs.current = { q: qv, t: tv };
-      setTopics(t); setQuestions(q); setMappings(mapQuestions(q, t, qv, tv)); setHits(null);
-      setStatus({ phase: "done", msg: "" }); setTab("radar");
-      setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: smooth() }), 50);
+      setTopics(t); setQuestions(q); setHits(null);
+      const mp = mapQuestions(q, t, qv, tv);
+      setMappings(mp); setStatus({ phase: "done", msg: "" }); setTab("radar");
+      setAnnounce("Analysis finished: " + q.length + " questions mapped to " + t.length + " topics. " + mp.filter(m => !m.confident).length + " need your check.");
+      setTimeout(() => { const h = document.getElementById("results-h"); h?.scrollIntoView({ behavior: smooth() }); h?.focus({ preventScroll: true }); }, 60);
     } catch (err: any) { setStatus({ phase: "error", msg: err?.message ?? String(err) }); }
   }
 
@@ -102,8 +110,11 @@ export default function App() {
   const sessions = plan.flatMap(d => d.items.map((it, k) => d.date + "|" + k + "|" + it.topicId));
   const doneCount = sessions.filter(s => done[s]).length;
 
-  const correct = (qid: string, topicId: string) =>
+  const correct = (qid: string, topicId: string) => {
+    const left = mappings.filter(m => !m.confident && m.questionId !== qid).length;
     setMappings(ms => ms.map(m => (m.questionId === qid ? { ...m, topicId, confident: true, corrected: true } : m)));
+    setAnnounce("Topic updated. " + (left ? left + " still need your check." : "Nothing left to check."));
+  };
 
   async function ask() {
     if (!query.trim()) return;
@@ -113,6 +124,7 @@ export default function App() {
 
   const busy = status.phase === "model" || status.phase === "embed";
   const tabs: [Tab, string][] = [["radar", "Topic radar"], ["check", "Check mappings" + (review.length ? " (" + review.length + ")" : "")], ["repeats", "Repeated questions"], ["plan", "Study plan"], ["ask", "Ask the papers"]];
+  useEffect(() => { const el = document.getElementById("tab-" + tab); el?.parentElement?.scrollTo({ left: Math.max(0, el.offsetLeft - 24), behavior: smooth() }); }, [tab]);
   const onTabKey = (e: React.KeyboardEvent, i: number) => {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length][0]; setTab(next);
@@ -126,6 +138,8 @@ export default function App() {
   return (
     <div className="page">
       <a className="skip" href="#start">Skip to the tool</a>
+      <div className="sr" role="status" aria-live="polite" aria-atomic="true">{announce}</div>
+      <main>
       <header className="hero">
         <div className="herotext">
           <div className="eyebrow">Previous-year papers → study plan</div>
@@ -134,21 +148,23 @@ export default function App() {
           <div className="row cta">
             <button className="light" onClick={() => { loadSample("os"); document.getElementById("start")?.scrollIntoView({ behavior: smooth() }); }}>Try it with sample papers</button>
             <span className="badge">🔒 On-device AI · your papers never leave this browser</span>
+            {offline.text && <span className={"badge offline " + offline.state} role="status" id="offline-status">{offline.text}</span>}
           </div>
         </div>
         <ol className="steps" aria-label="How it works">
-          <li><b>1</b><span>Paste or upload the syllabus and 2–5 past papers</span></li>
-          <li><b>2</b><span>The model maps questions to topics; you fix the unsure ones</span></li>
-          <li><b>3</b><span>Get a ranked topic list and a dated plan for your calendar</span></li>
+          <li><b>1</b><span className="long">Paste or upload the syllabus and 2–5 past papers</span><span className="short" aria-hidden="true">Paste papers</span></li>
+          <li><b>2</b><span className="long">The model maps questions to topics; you fix the unsure ones</span><span className="short" aria-hidden="true">Fix unsure ones</span></li>
+          <li><b>3</b><span className="long">Get a ranked topic list and a dated plan for your calendar</span><span className="short" aria-hidden="true">Get your plan</span></li>
         </ol>
       </header>
 
       <section className="card inputs" id="start" aria-labelledby="h-exam">
         <div className="row between">
           <h2 id="h-exam">1 · Your exam</h2>
-          <div className="row">
+          <div className="row samples">
             <span className="hint">Try a sample:</span>
             {(Object.keys(SAMPLES) as (keyof typeof SAMPLES)[]).map(k => <button key={k} className="ghost small" onClick={() => loadSample(k)}>{SAMPLES[k].button}</button>)}
+            <button className="ghost small clear" onClick={clearAll}>Clear all</button>
           </div>
         </div>
         <div className="row fields">
@@ -162,7 +178,7 @@ export default function App() {
         </div>
         <textarea id="syl" rows={6} value={syllabus} onChange={e => setSyllabus(e.target.value)} placeholder="Unit I: Introduction - Operating system services, System calls, ..." />
         <p className={"count " + (syllabus.trim() ? (parsedTopics.length >= 2 ? "ok" : "low") : "")}>{syllabus.trim() ? parsedTopics.length + " topics found" : "No syllabus yet"}</p>
-        <h2>2 · Past papers</h2>
+        <div className="row between"><h2>2 · Past papers</h2><button className="ghost small" onClick={() => setPapers(ps => [...ps, { label: "Paper " + (ps.length + 1), year: (ps[ps.length - 1]?.year ?? 2024) + 1, text: "" }])}>+ Add another paper</button></div>
         <div className="papers">
           {papers.map((p, i) => (
             <div key={i} className="paper">
@@ -177,23 +193,17 @@ export default function App() {
           ))}
         </div>
         {fileNote && <p className="hint" role="status">{fileNote}</p>}
-        <div className="row between actions">
-          <div className="row">
-            <button className="ghost" onClick={() => setPapers(ps => [...ps, { label: "Paper " + (ps.length + 1), year: (ps[ps.length - 1]?.year ?? 2024) + 1, text: "" }])}>+ Add another paper</button>
-            <button className="ghost" onClick={clearAll}>Clear all</button>
-          </div>
-          <button className="primary" disabled={busy} onClick={analyse}>{busy ? "Working…" : "Analyse " + (totalQ ? totalQ + " questions" : "papers")}</button>
+        <div className={"status " + (status.msg ? status.phase : "empty")} role={status.phase === "error" ? "alert" : "status"} aria-live={status.phase === "error" ? "assertive" : "polite"} id="status">
+          {status.msg}
+          {busy && status.pct != null && <div className="progress" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={status.pct}><span style={{ width: status.pct + "%" }} /></div>}
         </div>
-        {status.msg && (
-          <div className={"status " + status.phase} role={status.phase === "error" ? "alert" : "status"}>
-            {status.msg}
-            {busy && status.pct != null && <div className="progress" aria-hidden="true"><span style={{ width: status.pct + "%" }} /></div>}
-          </div>)}
+        <div className="actions"><button className="primary" disabled={busy} onClick={analyse}>{busy ? "Working…" : "Analyse " + (totalQ ? totalQ + " questions" : "papers")}</button></div>
         <p className="hint saved">Your text is saved only in this browser so you can come back to it.</p>
       </section>
 
       {status.phase === "done" || (questions.length > 0 && status.phase !== "error") ? (
-        <section id="results" className="card" aria-label="Results">
+        <section id="results" className="card" aria-labelledby="results-h">
+          <h2 id="results-h" tabIndex={-1}>3 · Results{subject ? " for " + subject : ""}</h2>
           <div className="summary">
             <div><b>{questions.length}</b>questions</div><div><b>{years.length}</b>papers ({years.join(", ")})</div>
             <div><b>{scores.filter(s => s.questions > 0).length}/{topics.length}</b>topics ever asked</div>
@@ -217,13 +227,14 @@ export default function App() {
                 <div key={s.topicId} className={"topic" + (s.questions ? "" : " never")}>
                   <div className="tname"><span className="unit">Unit {t.unit}</span>{t.text}</div>
                   <div className="bar" role="img" aria-label={"Priority " + s.priority + " out of 100"}><span style={{ width: Math.max(2, s.priority) + "%" }} /></div>
-                  <div className="years" aria-label={"Asked in " + (s.years.join(", ") || "no year")}>{years.map(y => <i key={y} className={s.years.includes(y) ? "hit" : ""}>{String(y).slice(2)}</i>)}</div>
+                  <div className="years" role="img" aria-label={"Asked in " + (s.years.join(", ") || "no year")}>{years.map(y => <i key={y} className={s.years.includes(y) ? "hit" : ""}>{String(y).slice(2)}</i>)}</div>
                   <div className="meta">{s.questions ? s.questions + " Q · " + s.marks + " marks" : "never asked"}</div>
                 </div>); })}
             </div>)}
 
           {tab === "check" && (
             <div className="check">
+              {review.length === 0 && <p className="allgood" role="status">✓ Nothing is flagged. Every mapping was a confident match; skim the list below if you want to double-check.</p>}
               <p className="hint">The model is unsure about these, so it asks you. Pick the right topic and every view updates. {mappings.filter(m => m.corrected).length > 0 && <b>{mappings.filter(m => m.corrected).length} corrected so far.</b>}</p>
               {[...review, ...mappings.filter(m => m.confident)].map(m => { const q = qById.get(m.questionId)!; return (
                 <div key={m.questionId} className={"qrow" + (m.confident ? "" : " unsure")}>
@@ -257,6 +268,7 @@ export default function App() {
                   <button className="ghost" onClick={() => window.print()}>Print</button>
                 </div>
               </div>
+              <div className="progress plan-progress noprint" role="progressbar" aria-label="Study sessions completed" aria-valuemin={0} aria-valuemax={sessions.length} aria-valuenow={doneCount} aria-valuetext={doneCount + " of " + sessions.length + " sessions done"}><span style={{ width: (sessions.length ? (100 * doneCount) / sessions.length : 0) + "%" }} /></div>
               <div className="plan">
                 {plan.map(d => (
                   <div key={d.date} className="day">
@@ -280,6 +292,7 @@ export default function App() {
             </div>)}
           </div>
         </section>) : null}
+      </main>
 
       <footer>Runs {MODEL_ID} locally with Transformers.js. Suggestions can be wrong: check the flagged ones. The sample papers are written for this demo, not official papers. <a href="https://github.com/Reet24-del/pyq-radar">Source code (MIT)</a></footer>
     </div>
