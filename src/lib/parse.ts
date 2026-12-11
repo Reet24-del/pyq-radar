@@ -36,6 +36,22 @@ export function parseSyllabus(text: string): Topic[] {
   return topics;
 }
 
+/**
+ * Give every paper a distinct label. Question ids and "same paper" checks use the label, so two papers both called
+ * "Endsem" (or two Hindi names that reduce to nothing) would otherwise share ids and hide repeated questions.
+ */
+export const slug = (label: string) => label.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-");
+export function uniquePapers(papers: Paper[]): Paper[] {
+  const used = new Set<string>();
+  return papers.map((p, i) => {
+    const base = p.label.trim() || "Paper " + (i + 1);
+    let label = base, n = 1;
+    while (used.has(slug(label).toLowerCase())) { n++; label = base + " (" + (n === 2 ? p.year : p.year + ", " + n) + ")"; }
+    used.add(slug(label).toLowerCase());
+    return { ...p, label };
+  });
+}
+
 const Q_START = /^\s*(?:Q(?:ue(?:stion)?)?\s*\.?\s*\d+[a-z]?\s*[.):-]?|\d{1,2}\s*[.)]|\(?[a-h]\)|\(?[ivx]{1,4}\))\s*/i;
 const MARKS = /(?:\[\s*(\d{1,2})\s*(?:marks?|m)?\s*\]|\(\s*(\d{1,2})\s*(?:marks?|m)\s*\)|\b(\d{1,2})\s*marks?\b)\s*$/i;
 
@@ -52,6 +68,6 @@ export function parsePaper(p: Paper, startIndex = 0): Question[] {
     const m = MARKS.exec(q.text);
     const marks = m ? Number(m[1] ?? m[2] ?? m[3]) : null;
     const text = (m ? q.text.slice(0, m.index) : q.text).trim();
-    return { id: p.label.replace(/\W+/g, "-") + "-q" + (startIndex + i + 1), paper: p.label, year: p.year, text, marks };
+    return { id: slug(p.label) + "-q" + (startIndex + i + 1), paper: p.label, year: p.year, text, marks };
   }).filter(q => q.text.split(/\s+/).length >= 3);
 }
